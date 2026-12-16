@@ -52,7 +52,7 @@ const DEMO_STORES = [
   {
     storeName: 'Harisankar Supermart',
     ownerName: 'Harisankar Sahoo',
-    location: 'Kurla West, Mumbai',
+    location: 'R city mall, Ghatkopar West, Mumbai',
     branchName: 'Station Road Branch',
   },
 ];
