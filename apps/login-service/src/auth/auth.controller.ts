@@ -31,11 +31,18 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    return this.authService.login(dto, this.extractClientIp(req), res);
+  }
+
+  private extractClientIp(req: Request): string {
     const forwarded = req.headers['x-forwarded-for'];
     const rawIp = Array.isArray(forwarded)
       ? forwarded[0]
       : forwarded?.split(',')[0]?.trim() || req.ip || 'unknown';
-    return this.authService.login(dto, rawIp, res);
+
+    if (rawIp === '::1') return '127.0.0.1';
+    if (rawIp.startsWith('::ffff:')) return rawIp.slice(7);
+    return rawIp;
   }
 
   @Get('me')
