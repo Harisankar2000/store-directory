@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { LoginAuditLog } from '../entities/login-audit.entity';
@@ -26,6 +26,16 @@ export class StoresService {
   }
 
   async update(id: string, dto: UpdateStoreDto): Promise<Store> {
+    const hasChanges =
+      dto.ownerName !== undefined ||
+      dto.storeName !== undefined ||
+      dto.location !== undefined ||
+      dto.branchName !== undefined;
+
+    if (!hasChanges) {
+      throw new BadRequestException('At least one store field must be provided');
+    }
+
     const store = await this.storesRepo.findOne({ where: { id } });
     if (!store) {
       throw new NotFoundException(`Store ${id} not found`);
@@ -52,9 +62,10 @@ export class StoresService {
 
     return this.storesRepo
       .createQueryBuilder('store')
-      .where('store.location ILIKE :pattern OR store.owner_name ILIKE :pattern', {
-        pattern,
-      })
+      .where(
+        "store.location ILIKE :pattern ESCAPE '\\' OR store.owner_name ILIKE :pattern ESCAPE '\\'",
+        { pattern },
+      )
       .orderBy('store.updated_at', 'DESC')
       .addOrderBy('store.created_at', 'DESC')
       .getMany();

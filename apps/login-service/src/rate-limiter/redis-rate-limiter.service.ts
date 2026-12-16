@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -15,8 +20,17 @@ if current == 1 then
   redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
 end
 local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
 return { current, ttl }
 `;
+
+function parsePositiveInt(raw: string | undefined, fallback: number): number {
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 @Injectable()
 export class RedisRateLimiterService implements OnModuleDestroy {
@@ -28,7 +42,7 @@ export class RedisRateLimiterService implements OnModuleDestroy {
   constructor(private readonly configService: ConfigService) {
     this.redis = new Redis({
       host: this.configService.get<string>('REDIS_HOST', 'localhost'),
-      port: Number(this.configService.get<string>('REDIS_PORT', '6379')),
+      port: parsePositiveInt(this.configService.get<string>('REDIS_PORT'), 6379),
       lazyConnect: true,
     });
 
@@ -36,20 +50,32 @@ export class RedisRateLimiterService implements OnModuleDestroy {
       this.logger.error(`Redis connection error: ${err.message}`);
     });
 
-    this.maxAttempts = Number(this.configService.get<string>('LOGIN_RATE_LIMIT_MAX', '5'));
-    this.windowSeconds = Number(
-      this.configService.get<string>('LOGIN_RATE_LIMIT_WINDOW_SEC', '60'),
+    this.maxAttempts = parsePositiveInt(
+      this.configService.get<string>('LOGIN_RATE_LIMIT_MAX'),
+      5,
+    );
+    this.windowSeconds = parsePositiveInt(
+      this.configService.get<string>('LOGIN_RATE_LIMIT_WINDOW_SEC'),
+      60,
     );
   }
 
   async consume(key: string): Promise<RateLimitResult> {
     const namespacedKey = `ratelimit:login:${key}`;
-    const result = (await this.redis.eval(
-      RATE_LIMIT_LUA,
-      1,
-      namespacedKey,
-      String(this.windowSeconds),
-    )) as [number, number];
+    let result: [number, number];
+
+    try {
+      result = (await this.redis.eval(
+        RATE_LIMIT_LUA,
+        1,
+        namespacedKey,
+        String(this.windowSeconds),
+      )) as [number, number];
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Rate limiter Redis failure: ${message}`);
+      throw new ServiceUnavailableException('Login rate limiter temporarily unavailable');
+    }
 
     const attempts = Number(result[0]);
     const ttl = Math.max(Number(result[1]), 1);

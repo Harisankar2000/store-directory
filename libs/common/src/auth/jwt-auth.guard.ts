@@ -49,10 +49,7 @@ export class JwtAuthGuard implements CanActivate {
     const header = request.headers.authorization;
     if (!header) return null;
 
-    const [scheme, token] = header.split(' ');
-    if (scheme?.toLowerCase() !== 'bearer' || !token) {
-      return null;
-    }
-    return token;
+    const match = header.trim().match(/^Bearer\s+(\S+)$/i);
+    return match ? match[1] : null;
   }
 }

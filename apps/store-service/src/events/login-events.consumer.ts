@@ -13,7 +13,15 @@ export class LoginEventsConsumer {
   @EventPattern(KAFKA_TOPICS.USER_LOGGED_IN)
   async handleUserLoggedIn(@Payload() rawMessage: unknown) {
     const event = this.parseEvent(rawMessage);
-    if (!event?.eventId || !event?.userId || !event?.email) {
+    if (
+      !event ||
+      typeof event.eventId !== 'string' ||
+      !event.eventId.trim() ||
+      typeof event.userId !== 'string' ||
+      !event.userId.trim() ||
+      typeof event.email !== 'string' ||
+      !event.email.trim()
+    ) {
       this.logger.warn(`Ignoring malformed ${KAFKA_TOPICS.USER_LOGGED_IN} payload`);
       return { processed: false, duplicate: false };
     }
@@ -38,6 +46,9 @@ export class LoginEventsConsumer {
         return { processed: false, duplicate: true };
       }
 
+      const parsedDate = event.occurredAt ? new Date(event.occurredAt) : new Date();
+      const occurredAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+
       const auditRepo = manager.getRepository(LoginAuditLog);
       await auditRepo.save(
         auditRepo.create({
@@ -45,7 +56,7 @@ export class LoginEventsConsumer {
           userId: event.userId,
           email: event.email,
           ipAddress: event.ipAddress || 'unknown',
-          occurredAt: event.occurredAt ? new Date(event.occurredAt) : new Date(),
+          occurredAt,
         }),
       );
 
@@ -58,6 +69,10 @@ export class LoginEventsConsumer {
 
   private parseEvent(raw: unknown): UserLoggedInEvent | null {
     if (!raw) return null;
+
+    if (Buffer.isBuffer(raw)) {
+      return this.parseEvent(raw.toString('utf8'));
+    }
 
     if (typeof raw === 'string') {
       try {

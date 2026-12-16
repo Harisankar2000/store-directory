@@ -23,6 +23,8 @@ import { RedisRateLimiterService } from '../rate-limiter/redis-rate-limiter.serv
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
+const DUMMY_BCRYPT_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8H6kE4k6b6O0o9T2cE8Q5z3c5l9j5e';
+
 @Injectable()
 export class AuthService implements OnModuleInit {
   private readonly logger = new Logger(AuthService.name);
@@ -60,13 +62,22 @@ export class AuthService implements OnModuleInit {
       passwordHash,
     });
 
-    const saved = await this.usersRepo.save(user);
-    return {
-      id: saved.id,
-      name: saved.name,
-      email: saved.email,
-      createdAt: saved.createdAt,
-    };
+    try {
+      const saved = await this.usersRepo.save(user);
+      return {
+        id: saved.id,
+        name: saved.name,
+        email: saved.email,
+        createdAt: saved.createdAt,
+      };
+    } catch (err) {
+      const code = (err as { code?: string; driverError?: { code?: string } })?.code
+        ?? (err as { driverError?: { code?: string } })?.driverError?.code;
+      if (code === '23505') {
+        throw new ConflictException('Email is already registered');
+      }
+      throw err;
+    }
   }
 
   async login(dto: LoginDto, ipAddress: string, res: Response) {
@@ -91,6 +102,7 @@ export class AuthService implements OnModuleInit {
 
     const user = await this.usersRepo.findOne({ where: { email } });
     if (!user) {
+      await bcrypt.compare(dto.password, DUMMY_BCRYPT_HASH);
       throw new UnauthorizedException('Invalid email or password');
     }
 

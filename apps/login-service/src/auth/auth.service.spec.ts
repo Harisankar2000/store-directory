@@ -1,8 +1,8 @@
-import { HttpStatus } from '@nestjs/common';
+import { ConflictException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
@@ -56,15 +56,56 @@ describe('AuthService', () => {
     usersRepo.findOne.mockResolvedValue(null);
 
     const created = await service.register({
-      name: 'Alice',
+      name: '  Alice  ',
       email: 'Alice@Example.com',
       password: 'Password123',
     });
 
+    expect(created.name).toBe('Alice');
     expect(created.email).toBe('alice@example.com');
     const savedArg = usersRepo.save.mock.calls[0][0];
     expect(savedArg.passwordHash).not.toBe('Password123');
     await expect(bcrypt.compare('Password123', savedArg.passwordHash)).resolves.toBe(true);
+  });
+
+  it('throws ConflictException when email already exists', async () => {
+    const { service, usersRepo } = makeMocks();
+    usersRepo.findOne.mockResolvedValue({ id: 'existing-1' });
+
+    await expect(
+      service.register({ name: 'Alice', email: 'alice@example.com', password: 'Password123' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('translates concurrent Postgres unique constraint 23505 to ConflictException', async () => {
+    const { service, usersRepo } = makeMocks();
+    usersRepo.findOne.mockResolvedValue(null);
+    usersRepo.save.mockRejectedValue({ code: '23505' });
+
+    await expect(
+      service.register({ name: 'Alice', email: 'alice@example.com', password: 'Password123' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('rejects unknown email and wrong password with UnauthorizedException', async () => {
+    const { service, usersRepo, res } = makeMocks();
+    usersRepo.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.login({ email: 'missing@example.com', password: 'Password123' }, '127.0.0.1', res),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    const hash = await bcrypt.hash('Correct@123', 10);
+    usersRepo.findOne.mockResolvedValue({
+      id: 'u-1',
+      name: 'User',
+      email: 'u@example.com',
+      passwordHash: hash,
+    });
+
+    await expect(
+      service.login({ email: 'u@example.com', password: 'WrongPassword' }, '127.0.0.1', res),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('issues a short-lived JWT and emits user.logged_in event on valid login', async () => {
@@ -85,16 +126,37 @@ describe('AuthService', () => {
 
     expect(result.accessToken).toBe('signed.jwt.token');
     expect(result.expiresIn).toBe('15m');
+    expect(res.setHeader).toHaveBeenCalledWith('X-RateLimit-Limit', '5');
+    expect(res.setHeader).toHaveBeenCalledWith('X-RateLimit-Remaining', '4');
     expect(kafkaClient.emit).toHaveBeenCalledTimes(1);
     const [topic, message] = (kafkaClient.emit as jest.Mock).mock.calls[0];
     expect(topic).toBe('user.logged_in');
     const parsed = JSON.parse(message.value);
     expect(parsed.userId).toBe('u-123');
-    expect(parsed.email).toBe('demo@storedirectory.local');
+    expect(parsed.ipAddress).toBe('127.0.0.1');
     expect(parsed.eventId).toBeTruthy();
   });
 
-  it('throws 429 when Redis rate limiter blocks login attempt', async () => {
+  it('still returns JWT if Kafka emission fails transiently', async () => {
+    const { service, usersRepo, kafkaClient, res } = makeMocks();
+    const hash = await bcrypt.hash('Demo@1234', 10);
+    usersRepo.findOne.mockResolvedValue({
+      id: 'u-123',
+      name: 'Demo User',
+      email: 'demo@storedirectory.local',
+      passwordHash: hash,
+    });
+    kafkaClient.emit.mockReturnValue(throwError(() => new Error('Broker unreachable')));
+
+    const result = await service.login(
+      { email: 'demo@storedirectory.local', password: 'Demo@1234' },
+      '127.0.0.1',
+      res,
+    );
+    expect(result.accessToken).toBe('signed.jwt.token');
+  });
+
+  it('throws 429 with Retry-After when Redis rate limiter blocks login attempt', async () => {
     const { service, rateLimiter, res } = makeMocks();
     rateLimiter.consume.mockResolvedValue({
       allowed: false,
