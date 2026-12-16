@@ -2,6 +2,10 @@
 
 A local microservices application built with Node.js, NestJS, PostgreSQL, Redis, and Kafka.
 
+## Screenshot
+
+![Store Directory search UI](docs/store-search-ui.png)
+
 ## Architecture
 
 - **`apps/login-service` (port `3001`)**
