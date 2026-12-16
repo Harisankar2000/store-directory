@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store Directory</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3e8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    input:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #f3f4f6;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.small {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    mark {
+      background: #fef08a;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Store Directory</h1>
+        <p class="subtitle">Search stores by location or owner name</p>
+      </div>
+      <div id="user-controls" class="row hidden">
+        <span id="user-badge" class="pill"></span>
+        <button id="logout-btn" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="alert hidden"></div>
+
+    <section id="auth-section" class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+        <h2 style="margin: 0; font-size: 1.1rem;">Sign In</h2>
+        <button id="fill-demo-btn" type="button" class="small">Fill demo credentials</button>
+      </div>
+      <form id="login-form">
+        <div class="grid">
+          <div>
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" required placeholder="demo@storedirectory.local" />
+          </div>
+          <div>
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required placeholder="Enter password" />
+          </div>
+          <div>
+            <label for="login-api-url">Login Service URL</label>
+            <input id="login-api-url" type="url" value="http://localhost:3001" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top: 14px;">
+          <button type="submit" class="primary">Sign In</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="directory-section" class="hidden">
+      <div class="card">
+        <form id="search-form" class="row">
+          <div style="flex: 1 1 280px;">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search by location or owner name (e.g. Ghatkopar)"
+            />
+          </div>
+          <button type="submit" class="primary">Search</button>
+          <button id="clear-search-btn" type="button">Clear</button>
+          <button id="toggle-add-btn" type="button">+ New Store</button>
+        </form>
+        <div class="row" style="justify-content: space-between; margin-top: 10px;">
+          <span id="results-summary" class="muted">Loading stores...</span>
+          <button id="refresh-audits-btn" type="button" class="small">View Kafka Login Audit</button>
+        </div>
+      </div>
+
+      <div id="store-form-card" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+          <h2 id="store-form-title" style="margin: 0; font-size: 1.05rem;">Add Store</h2>
+          <button id="cancel-store-form-btn" type="button" class="small">Cancel</button>
+        </div>
+        <form id="store-form">
+          <input id="store-id" type="hidden" />
+          <div class="grid">
+            <div>
+              <label for="store-name">Store Name</label>
+              <input id="store-name" type="text" required placeholder="Patel Fresh Mart" />
+            </div>
+            <div>
+              <label for="owner-name">Owner Name</label>
+              <input id="owner-name" type="text" required placeholder="Rajesh Ghatkopar" />
+            </div>
+            <div>
+              <label for="store-location">Location</label>
+              <input id="store-location" type="text" required placeholder="Ghatkopar West, Mumbai" />
+            </div>
+            <div>
+              <label for="branch-name">Branch Name</label>
+              <input id="branch-name" type="text" required placeholder="MG Road Branch" />
+            </div>
+          </div>
+          <div class="row" style="margin-top: 14px;">
+            <button type="submit" class="primary">Save Store</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Store Name</th>
+                <th>Owner Name</th>
+                <th>Location</th>
+                <th>Branch</th>
+                <th>Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stores-tbody"></tbody>
+          </table>
+        </div>
+        <p id="empty-state" class="muted hidden" style="margin: 12px 0 0;">
+          No matching stores found.
+        </p>
+      </div>
+
+      <div id="audit-card" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h2 style="margin: 0; font-size: 1rem;">Recent Kafka Login Events</h2>
+          <button id="close-audits-btn" type="button" class="small">Close</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Event ID</th>
+                <th>IP Address</th>
+                <th>Occurred At</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'store_directory_token';
+    const USER_KEY = 'store_directory_user';
+    const LOGIN_URL_KEY = 'store_directory_login_url';
+
+    const authSection = document.getElementById('auth-section');
+    const directorySection = document.getElementById('directory-section');
+    const userControls = document.getElementById('user-controls');
+    const userBadge = document.getElementById('user-badge');
+    const statusBanner = document.getElementById('status-banner');
+    const storesTbody = document.getElementById('stores-tbody');
+    const emptyState = document.getElementById('empty-state');
+    const resultsSummary = document.getElementById('results-summary');
+    const searchInput = document.getElementById('search-input');
+
+    const storeFormCard = document.getElementById('store-form-card');
+    const storeFormTitle = document.getElementById('store-form-title');
+    const storeIdInput = document.getElementById('store-id');
+    const storeNameInput = document.getElementById('store-name');
+    const ownerNameInput = document.getElementById('owner-name');
+    const storeLocationInput = document.getElementById('store-location');
+    const branchNameInput = document.getElementById('branch-name');
+
+    const auditCard = document.getElementById('audit-card');
+    const auditTbody = document.getElementById('audit-tbody');
+
+    const savedLoginUrl = localStorage.getItem(LOGIN_URL_KEY);
+    if (savedLoginUrl) {
+      document.getElementById('login-api-url').value = savedLoginUrl;
+    }
+
+    function showStatus(message, type = 'success') {
+      statusBanner.textContent = message;
+      statusBanner.className = `alert ${type}`;
+    }
+
+    function clearStatus() {
+      statusBanner.textContent = '';
+      statusBanner.className = 'alert hidden';
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function setSession(token, user) {
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+
+    function clearSession() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+    }
+
+    function appendHighlightedText(parent, text, query) {
+      const value = text || '';
+      const q = (query || '').trim();
+      if (!q) {
+        parent.textContent = value;
+        return;
+      }
+
+      const lowerText = value.toLowerCase();
+      const lowerQuery = q.toLowerCase();
+      let idx = 0;
+
+      while (idx < value.length) {
+        const matchAt = lowerText.indexOf(lowerQuery, idx);
+        if (matchAt === -1) {
+          parent.appendChild(document.createTextNode(value.slice(idx)));
+          break;
+        }
+        if (matchAt > idx) {
+          parent.appendChild(document.createTextNode(value.slice(idx, matchAt)));
+        }
+        const mark = document.createElement('mark');
+        mark.textContent = value.slice(matchAt, matchAt + q.length);
+        parent.appendChild(mark);
+        idx = matchAt + q.length;
+      }
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = getToken();
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const response = await fetch(path, { ...options, headers });
+      const data = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        clearSession();
+        syncView();
+        throw new Error('Session expired or unauthorized. Please sign in again.');
+      }
+
+      if (!response.ok) {
+        const msg = Array.isArray(data?.message)
+          ? data.message.join(', ')
+          : data?.message || `Request failed (${response.status})`;
+        throw new Error(msg);
+      }
+
+      return data;
+    }
+
+    function renderStores(stores, query) {
+      storesTbody.replaceChildren();
+      emptyState.classList.toggle('hidden', stores.length > 0);
+
+      const q = (query || '').trim();
+      resultsSummary.textContent = q
+        ? `${stores.length} store(s) matching "${q}"`
+        : `${stores.length} store(s) in directory`;
+
+      for (const store of stores) {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = store.storeName;
+
+        const ownerTd = document.createElement('td');
+        appendHighlightedText(ownerTd, store.ownerName, q);
+
+        const locationTd = document.createElement('td');
+        appendHighlightedText(locationTd, store.location, q);
+
+        const branchTd = document.createElement('td');
+        branchTd.textContent = store.branchName;
+
+        const updatedTd = document.createElement('td');
+        updatedTd.className = 'muted';
+        updatedTd.textContent = formatDate(store.updatedAt);
+
+        const actionTd = document.createElement('td');
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'small';
+        editBtn.textContent = 'Edit';
+        editBtn.addEventListener('click', () => openStoreForm(store));
+        actionTd.appendChild(editBtn);
+
+        tr.append(nameTd, ownerTd, locationTd, branchTd, updatedTd, actionTd);
+        storesTbody.appendChild(tr);
+      }
+    }
+
+    async function loadStores(query = '') {
+      try {
+        const params = new URLSearchParams();
+        if (query.trim()) {
+          params.set('q', query.trim());
+        }
+        const suffix = params.toString() ? `?${params.toString()}` : '';
+        const stores = await apiFetch(`/stores${suffix}`);
+        renderStores(stores, query);
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    function openStoreForm(store = null) {
+      storeFormCard.classList.remove('hidden');
+      if (store) {
+        storeFormTitle.textContent = 'Edit Store';
+        storeIdInput.value = store.id;
+        storeNameInput.value = store.storeName;
+        ownerNameInput.value = store.ownerName;
+        storeLocationInput.value = store.location;
+        branchNameInput.value = store.branchName;
+      } else {
+        storeFormTitle.textContent = 'Add Store';
+        storeIdInput.value = '';
+        storeNameInput.value = '';
+        ownerNameInput.value = '';
+        storeLocationInput.value = '';
+        branchNameInput.value = '';
+      }
+    }
+
+    function closeStoreForm() {
+      storeFormCard.classList.add('hidden');
+    }
+
+    function syncView() {
+      const token = getToken();
+      const rawUser = localStorage.getItem(USER_KEY);
+      let user = null;
+      try {
+        user = rawUser ? JSON.parse(rawUser) : null;
+      } catch {
+        user = null;
+      }
+
+      const signedIn = Boolean(token);
+      authSection.classList.toggle('hidden', signedIn);
+      directorySection.classList.toggle('hidden', !signedIn);
+      userControls.classList.toggle('hidden', !signedIn);
+
+      if (signedIn) {
+        userBadge.textContent = user?.email || 'Authenticated';
+        loadStores(searchInput.value);
+      }
+    }
+
+    document.getElementById('fill-demo-btn').addEventListener('click', () => {
+      document.getElementById('login-email').value = 'demo@storedirectory.local';
+      document.getElementById('login-password').value = 'Demo@1234';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearStatus();
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const loginUrl = document.getElementById('login-api-url').value.trim().replace(/\/$/, '');
+      localStorage.setItem(LOGIN_URL_KEY, loginUrl);
+
+      try {
+        const res = await fetch(`${loginUrl}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg = Array.isArray(data?.message)
+            ? data.message.join(', ')
+            : data?.message || `Login failed (${res.status})`;
+          throw new Error(msg);
+        }
+
+        setSession(data.accessToken, data.user);
+        showStatus(`Signed in as ${data.user.email}. JWT expires in ${data.expiresIn}.`, 'success');
+        syncView();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      clearSession();
+      clearStatus();
+      closeStoreForm();
+      auditCard.classList.add('hidden');
+      syncView();
+    });
+
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearStatus();
+      loadStores(searchInput.value);
+    });
+
+    document.getElementById('clear-search-btn').addEventListener('click', () => {
+      searchInput.value = '';
+      clearStatus();
+      loadStores('');
+    });
+
+    document.getElementById('toggle-add-btn').addEventListener('click', () => openStoreForm(null));
+    document.getElementById('cancel-store-form-btn').addEventListener('click', closeStoreForm);
+
+    document.getElementById('store-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearStatus();
+
+      const id = storeIdInput.value;
+      const payload = {
+        storeName: storeNameInput.value.trim(),
+        ownerName: ownerNameInput.value.trim(),
+        location: storeLocationInput.value.trim(),
+        branchName: branchNameInput.value.trim(),
+      };
+
+      try {
+        if (id) {
+          await apiFetch(`/stores/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          });
+          showStatus('Store updated.', 'success');
+        } else {
+          await apiFetch('/stores', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          showStatus('Store created.', 'success');
+        }
+        closeStoreForm();
+        loadStores(searchInput.value);
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    });
+
+    document.getElementById('refresh-audits-btn').addEventListener('click', async () => {
+      clearStatus();
+      try {
+        const audits = await apiFetch('/stores/audit/logins');
+        auditTbody.replaceChildren();
+        for (const item of audits) {
+          const tr = document.createElement('tr');
+          const emailTd = document.createElement('td');
+          emailTd.textContent = item.email;
+          const eventTd = document.createElement('td');
+          eventTd.className = 'muted';
+          eventTd.textContent = item.eventId;
+          const ipTd = document.createElement('td');
+          ipTd.textContent = item.ipAddress;
+          const timeTd = document.createElement('td');
+          timeTd.className = 'muted';
+          timeTd.textContent = formatDate(item.occurredAt);
+          tr.append(emailTd, eventTd, ipTd, timeTd);
+          auditTbody.appendChild(tr);
+        }
+        auditCard.classList.remove('hidden');
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    });
+
+    document.getElementById('close-audits-btn').addEventListener('click', () => {
+      auditCard.classList.add('hidden');
+    });
+
+    syncView();
+  </script>
+</body>
+</html>
