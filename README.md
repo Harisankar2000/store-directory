@@ -96,7 +96,6 @@ store-directory/
    - **Email:** `demo@storedirectory.local`
    - **Password:** `Demo@1234`
 
-   Demo stores include records with `Ghatkopar` in `location` (`Ghatkopar West, Mumbai`, `ghatkopar east, Mumbai`) and in `ownerName` (`Meena Ghatkopar`, `Suresh Ghatkopar`), plus other Mumbai neighborhoods.
 
 4. **Run both microservices**
 
